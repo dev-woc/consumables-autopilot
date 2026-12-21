@@ -1,5 +1,7 @@
 # Home Consumables Autopilot
 
+![status](https://img.shields.io/badge/status-live-brightgreen) ![license](https://img.shields.io/badge/license-MIT-blue)
+
 A real, working calculator that builds a personalized replacement schedule
 for home consumables — HVAC filters, smoke/CO detector batteries, and water
 filters — based on your actual home setup. Includes a signup form for a
