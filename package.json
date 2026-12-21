@@ -1,0 +1,9 @@
+{
+  "name": "consumables-autopilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Home Consumables Autopilot - HVAC filter, smoke detector battery, and water filter replacement scheduler + reminder/delivery signup",
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}

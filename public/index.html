@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Home Consumables Autopilot</title>
+<style>
+  :root { --bg:#0b1020; --card:#131a30; --accent:#4fd1c5; --accent2:#f6ad55; --text:#eef2ff; --muted:#9aa5c4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: linear-gradient(180deg,#0b1020,#0e1530); color: var(--text); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { text-align:center; margin-bottom: 28px; }
+  header h1 { font-size: 2rem; margin-bottom: 6px; }
+  header p { color: var(--muted); max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid #22294a; border-radius: 14px; padding: 24px; margin-bottom: 24px; box-shadow: 0 8px 30px rgba(0,0,0,0.25); }
+  .card h2 { margin-top:0; font-size:1.2rem; }
+  label { display:block; font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+  select, input, button { width:100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #2c3660; background: #0e1530; color: var(--text); font-size: .95rem; }
+  input::placeholder { color: #5b6794; }
+  .row { display:flex; gap: 14px; flex-wrap:wrap; }
+  .row > div { flex: 1 1 220px; }
+  button.primary { margin-top: 20px; background: linear-gradient(90deg,var(--accent),#38b2ac); color:#042; border:none; font-weight:700; cursor:pointer; padding: 13px; }
+  button.primary:hover { filter: brightness(1.08); }
+  #results { display:none; }
+  .summary { display:flex; gap:16px; flex-wrap:wrap; margin-bottom: 18px; }
+  .stat { background:#0e1530; border:1px solid #22294a; border-radius:10px; padding:14px 18px; flex:1 1 150px; }
+  .stat .big { font-size:1.5rem; font-weight:700; color: var(--accent2); }
+  .stat .lbl { color: var(--muted); font-size:.78rem; text-transform: uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse: collapse; font-size:.92rem; }
+  th, td { text-align:left; padding: 9px 10px; border-bottom: 1px solid #22294a; }
+  th { color: var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; }
+  tr.soon td { color: var(--accent2); font-weight:600; }
+  .badge { display:inline-block; background:#1e2850; padding:2px 8px; border-radius:999px; font-size:.72rem; color:var(--accent); }
+  .pitch { text-align:center; margin: 6px 0 18px; color: var(--muted); font-size:.95rem; }
+  .signup-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .signup-grid .full { grid-column: 1 / -1; }
+  #signupMsg { margin-top: 14px; font-size: .9rem; }
+  #signupMsg.ok { color: var(--accent); }
+  #signupMsg.err { color: #fc8181; }
+  footer { text-align:center; color: var(--muted); font-size:.8rem; margin-top: 40px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏠 Home Consumables Autopilot</h1>
+    <p>Tell us about your HVAC filter, smoke detectors, and water filter. We'll calculate exactly when every consumable needs replacing — with real costs, not guesses.</p>
+  </header>
+
+  <div class="card">
+    <h2>1. Your home</h2>
+    <div class="row">
+      <div>
+        <label for="filterSize">HVAC filter size / type</label>
+        <select id="filterSize">
+          <option value="1_inch">1" standard filter</option>
+          <option value="2_inch">2" pleated filter</option>
+          <option value="4_inch">4" media filter</option>
+          <option value="5_inch">5" media filter</option>
+        </select>
+      </div>
+      <div>
+        <label for="smokeDetectors">Number of smoke/CO detectors</label>
+        <input id="smokeDetectors" type="number" min="0" value="3" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="waterFilterType">Water filter (if any)</label>
+        <select id="waterFilterType">
+          <option value="none">No water filter</option>
+          <option value="pitcher">Pitcher filter (Brita/PUR)</option>
+          <option value="fridge">Refrigerator filter</option>
+          <option value="under_sink">Under-sink / RO filter</option>
+          <option value="whole_house">Whole-house sediment filter</option>
+        </select>
+      </div>
+      <div>
+        <label for="householdSize">Household size (people)</label>
+        <input id="householdSize" type="number" min="1" value="3" />
+      </div>
+    </div>
+    <button class="primary" id="calcBtn">Calculate my replacement schedule</button>
+  </div>
+
+  <div class="card" id="results">
+    <h2>Your personalized schedule</h2>
+    <div class="summary">
+      <div class="stat"><div class="big" id="statAnnual">$0</div><div class="lbl">Est. annual cost</div></div>
+      <div class="stat"><div class="big" id="statItems">0</div><div class="lbl">Tracked items</div></div>
+      <div class="stat"><div class="big" id="statNext">—</div><div class="lbl">Next due date</div></div>
+    </div>
+    <table>
+      <thead><tr><th>Due date</th><th>Item</th><th>Approx. cost</th></tr></thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>2. Never think about it again</h2>
+    <p class="pitch">Get text/email reminders automatically <strong>+ we ship the right part to your door</strong> before you run out. No live payment today — just reserve your spot.</p>
+    <form id="signupForm">
+      <div class="signup-grid">
+        <div><label for="name">Name</label><input id="name" required placeholder="Jane Smith" /></div>
+        <div><label for="email">Email</label><input id="email" type="email" required placeholder="jane@example.com" /></div>
+        <div class="full"><label for="address">Shipping address</label><input id="address" required placeholder="123 Main St, Springfield, IL 62704" /></div>
+        <div class="full"><label for="phone">Phone (optional, for text reminders)</label><input id="phone" placeholder="(555) 555-5555" /></div>
+        <div class="full"><label for="items">Items you want shipped/reminded (edit as needed)</label><input id="items" placeholder="auto-filled from your schedule above" /></div>
+      </div>
+      <button class="primary" type="submit">Sign me up for Autopilot</button>
+      <div id="signupMsg"></div>
+    </form>
+  </div>
+
+  <footer>Home Consumables Autopilot &middot; <a href="https://github.com/dev-woc/consumables-autopilot" target="_blank">source on GitHub</a></footer>
+</div>
+
+<script src="/schedule.js"></script>
+<script>
+  var lastSchedule = null;
+
+  function money(n) { return '$' + n.toFixed(2).replace(/\.00$/, ''); }
+
+  document.getElementById('calcBtn').addEventListener('click', function () {
+    var input = {
+      filterSize: document.getElementById('filterSize').value,
+      smokeDetectors: document.getElementById('smokeDetectors').value,
+      waterFilterType: document.getElementById('waterFilterType').value,
+      householdSize: document.getElementById('householdSize').value
+    };
+    var result = Schedule.buildSchedule(input);
+    lastSchedule = result;
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('statAnnual').textContent = money(result.estimatedAnnualCost);
+    document.getElementById('statItems').textContent = result.items.length;
+    document.getElementById('statNext').textContent = result.events.length ? result.events[0].date : '—';
+
+    var body = document.getElementById('scheduleBody');
+    body.innerHTML = '';
+    var now = new Date();
+    result.events.slice(0, 20).forEach(function (ev) {
+      var tr = document.createElement('tr');
+      var daysOut = Math.round((new Date(ev.date) - now) / 86400000);
+      if (daysOut <= 30) tr.className = 'soon';
+      tr.innerHTML = '<td>' + ev.date + (daysOut <= 30 ? ' <span class="badge">soon</span>' : '') + '</td>' +
+        '<td>' + ev.name + '</td>' +
+        '<td>' + money(ev.cost) + '</td>';
+      body.appendChild(tr);
+    });
+
+    var itemNames = result.items.map(function (i) { return i.name; }).join(', ');
+    document.getElementById('items').value = itemNames;
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  document.getElementById('signupForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('signupMsg');
+    msg.className = '';
+    msg.textContent = 'Submitting...';
+
+    var payload = {
+      name: document.getElementById('name').value,
+      email: document.getElementById('email').value,
+      address: document.getElementById('address').value,
+      phone: document.getElementById('phone').value,
+      items: document.getElementById('items').value,
+      schedule: lastSchedule
+    };
+
+    fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+      .then(function (res) {
+        if (res.ok) {
+          msg.className = 'ok';
+          msg.textContent = '✅ You\'re on the list! Issue ' + (res.data.issueUrl ? 'created: ' + res.data.issueUrl : '#' + res.data.issueNumber) + '. We\'ll be in touch.';
+          document.getElementById('signupForm').reset();
+        } else {
+          msg.className = 'err';
+          msg.textContent = '⚠️ ' + (res.data.error || 'Something went wrong. Please try again.');
+        }
+      })
+      .catch(function (err) {
+        msg.className = 'err';
+        msg.textContent = '⚠️ Network error: ' + err.message;
+      });
+  });
+</script>
+</body>
+</html>
